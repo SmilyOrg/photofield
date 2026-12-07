@@ -1551,6 +1551,15 @@ func (*Api) GetFilesIdVariantsSizeFilename(w http.ResponseWriter, r *http.Reques
 			problem(w, r, http.StatusBadRequest, err.Error())
 			return
 		}
+		// Derive the content type from the data, not the client-supplied filename
+		head := make([]byte, 512)
+		n, _ := io.ReadFull(rs, head)
+		if _, err := rs.Seek(0, io.SeekStart); err != nil {
+			problem(w, r, http.StatusInternalServerError, err.Error())
+			return
+		}
+		w.Header().Set("Content-Type", http.DetectContentType(head[:n]))
+		w.Header().Set("X-Content-Type-Options", "nosniff")
 		http.ServeContent(w, r, string(filename), time.Time{}, rs)
 	})
 }
