@@ -88,6 +88,9 @@ func (q *Query) Expression() (Expression, error) {
 	expr.addFieldError(expr.Bias.FieldMeta)
 
 	expr.K = q.ExpressionInt("k")
+	if expr.K.Present && expr.K.Value < 0 {
+		expr.K.Error = fmt.Errorf("k must not be negative, got %d", expr.K.Value)
+	}
 	expr.addFieldError(expr.K.FieldMeta)
 
 	expr.Filter = q.ExpressionEnum("filter", []string{"knn"})
