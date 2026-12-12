@@ -45,7 +45,19 @@ func (h *knnImageHeap) Pop() interface{} {
 }
 
 func (source *Source) classifyEmbedding(timgs []taggedImage, emb ai.Embedding, k int) (tag.Id, float32, error) {
-	topk := make(knnImageHeap, 0, k)
+	// A negative k must never reach make() with a negative capacity: it
+	// panics with "makeslice: cap out of range" inside a background
+	// goroutine that the HTTP Recoverer cannot catch, crashing the whole
+	// process (GHSA-fh7h-xgmr-x68h). Bound the preallocation to the
+	// number of candidate images, which the heap can never exceed anyway.
+	if k < 0 {
+		k = 0
+	}
+	prealloc := k
+	if prealloc > len(timgs) {
+		prealloc = len(timgs)
+	}
+	topk := make(knnImageHeap, 0, prealloc)
 	for _, timg := range timgs {
 		dot, err := ai.DotProductFloat32Float(timg.Emb, emb.Float())
 		if err != nil {
@@ -60,7 +72,7 @@ func (source *Source) classifyEmbedding(timgs []taggedImage, emb ai.Embedding, k
 				id:   timg.TagId,
 				dist: dist,
 			})
-		} else if dist < topk[0].dist {
+		} else if len(topk) > 0 && dist < topk[0].dist {
 			heap.Pop(&topk)
 			heap.Push(&topk, distTag{
 				id:   timg.TagId,
@@ -141,6 +153,13 @@ func (source *Source) ListKnn(dirs []string, options ListOptions) <-chan Sourced
 		k := 5
 		if options.Expression.K.Present {
 			k = int(options.Expression.K.Value)
+		}
+		if k < 0 {
+			// Negative k is rejected at expression parse time; fall back
+			// to the default here so an unvalidated expression (or an
+			// int64->int truncation) can never crash the search
+			// goroutine (GHSA-fh7h-xgmr-x68h).
+			k = 5
 		}
 
 		done := metrics.Elapsed("list knn embeddings")
