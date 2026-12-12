@@ -1185,7 +1185,7 @@ func (*Api) GetScenesSceneIdRegions(w http.ResponseWriter, r *http.Request, scen
 			return
 		}
 		var err error
-		regions, err = handleRegionsByRange(scene, *params.IdRange, limit)
+		regions, err = handleRegionsByRange(r.Context(), scene, *params.IdRange, limit)
 		if err != nil {
 			problem(w, r, http.StatusBadRequest, err.Error())
 			return
@@ -1252,7 +1252,13 @@ func (*Api) GetScenesSceneIdRegions(w http.ResponseWriter, r *http.Request, scen
 	})
 }
 
-func handleRegionsByRange(scene *render.Scene, rangeStr string, limit int) ([]render.Region, error) {
+// maxRegionRangeSpan caps how many IDs a single id_range request may scan.
+// Without a cap, a request like id_range=0:9223372036854775807 would loop
+// effectively forever (integer wraparound keeps id <= endId), pinning a CPU
+// core; repeated requests would exhaust all cores (CWE-400, GHSA-4m48-rw9j-c9pj).
+const maxRegionRangeSpan = 1_000_000
+
+func handleRegionsByRange(ctx context.Context, scene *render.Scene, rangeStr string, limit int) ([]render.Region, error) {
 	if rangeStr == "" {
 		return []render.Region{}, nil
 	}
@@ -1276,9 +1282,24 @@ func handleRegionsByRange(scene *render.Scene, rangeStr string, limit int) ([]re
 		return nil, fmt.Errorf("start ID cannot be greater than end ID")
 	}
 
+	// Bound the work an unauthenticated request can trigger. The subtraction
+	// is checked for overflow: if endId - startId wrapped negative the range
+	// is absurdly large and is rejected like any other oversized span.
+	span := endId - startId
+	if span < 0 || span > maxRegionRangeSpan {
+		return nil, fmt.Errorf("id_range span exceeds maximum of %v IDs", maxRegionRangeSpan)
+	}
+
 	var regions []render.Region
 
 	for id := startId; id <= endId; id++ {
+		// Abort if the client disconnected or the server is shutting down.
+		select {
+		case <-ctx.Done():
+			return regions, ctx.Err()
+		default:
+		}
+
 		// Range requests always return minimal regions
 		region := scene.GetRegionMinimal(id)
 
