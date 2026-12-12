@@ -8,6 +8,8 @@ import (
 	"net"
 	"net/http"
 	"os"
+	"strconv"
+	"strings"
 	"sync/atomic"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
@@ -26,8 +28,9 @@ type Server struct {
 
 // New creates a new MCP server for photofield with the given data sources
 // and registers all available tools. The base URL is derived at request time
-// from the incoming request's Host header, with `addr` used as a fallback
-// default (derived from the listener address). `apiPrefix` is the HTTP route
+// from the incoming request's Host header, but only when it matches the
+// server-side local address the request arrived on; `addr` is used as a
+// fallback default (derived from the listener address). `apiPrefix` is the HTTP route
 // prefix for file endpoints (e.g. "/api"). Callers should mount handler()
 // on a chi router, e.g.:
 //
@@ -180,18 +183,16 @@ func New(collections *[]collection.Collection, imageSource *image.Source, addr, 
 	}
 
 	// Wrap with panic recovery to prevent server crashes from tool handler panics.
-	// Also extract the Host header from each request and store it in srv.baseURL
-	// so that tool handlers can construct absolute image URLs.
+	// Also derive a per-request base URL from the Host header — but only trust
+	// the Host when it matches the server-side local address the request
+	// actually arrived on — and store it in srv.baseURL so that tool handlers
+	// can construct absolute image URLs. A spoofed Host header that does not
+	// match the real local address is ignored, leaving the previous base URL
+	// untouched (GHSA-2fxc-x88g-38qw).
 	wrappedHandler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		host := r.Host
-		if host == "" {
-			host = fallbackAddr
+		if base, ok := requestBaseURL(r); ok {
+			srv.baseURL.Store(base)
 		}
-		scheme := "http"
-		if r.TLS != nil {
-			scheme = "https"
-		}
-		srv.baseURL.Store(scheme + "://" + host)
 
 		var written bool
 		// Wrap ResponseWriter to detect if WriteHeader was called
@@ -210,11 +211,49 @@ func New(collections *[]collection.Collection, imageSource *image.Source, addr, 
 	})
 
 	// Initialize baseURL with the fallback default; the wrappedHandler
-	// overwrites it per-request.
+	// overwrites it per-request when the Host header is trusted.
 	srv.baseURL.Store("http://" + fallbackAddr)
 
 	srv.handler = wrappedHandler
 	return srv, nil
+}
+
+// requestBaseURL derives an absolute base URL (scheme://host) from an
+// incoming request. The client-controlled Host header is only trusted when
+// it matches the server-side local address the request arrived on (from
+// http.LocalAddrContextKey, which the http server sets and clients cannot
+// influence). When the Host is absent, spoofed, or the local address is
+// unknown (e.g. unix sockets), ok is false and callers must keep their
+// existing base URL instead of poisoning it with attacker-chosen values.
+func requestBaseURL(r *http.Request) (string, bool) {
+	host := r.Host
+	if host == "" {
+		return "", false
+	}
+	localAddr, ok := r.Context().Value(http.LocalAddrContextKey).(net.Addr)
+	if !ok || localAddr == nil {
+		return "", false
+	}
+	if !hostMatchesLocalAddr(host, localAddr) {
+		return "", false
+	}
+	scheme := "http"
+	if r.TLS != nil {
+		scheme = "https"
+	}
+	return scheme + "://" + host, true
+}
+
+// hostMatchesLocalAddr reports whether the Host header value refers to the
+// same endpoint as the server-side local address the request arrived on.
+func hostMatchesLocalAddr(host string, localAddr net.Addr) bool {
+	if tcpAddr, ok := localAddr.(*net.TCPAddr); ok {
+		// Normalize so "[::1]:8080"-style Host values compare against the
+		// canonical bracketed IPv6 form of the local address.
+		want := net.JoinHostPort(tcpAddr.IP.String(), strconv.Itoa(tcpAddr.Port))
+		return strings.EqualFold(host, want)
+	}
+	return strings.EqualFold(host, localAddr.String())
 }
 
 // --- list_collections ---

@@ -2566,8 +2566,9 @@ func main() {
 	r.Mount("/debug", middleware.Profiler())
 	r.Handle("/debug/fgprof", fgprof.Handler())
 
-	// MCP server — base URL is derived from request Host header at runtime,
-	// falling back to the listener address if the Host header is absent.
+	// MCP server — base URL is derived from the request Host header at
+	// runtime, but only when it matches the local address the request
+	// arrived on; otherwise the listener-address fallback is used.
 	srv, err := mcp.New(&collections, imageSource, addr, apiPrefix)
 	if err != nil {
 		log.Fatalf("failed to create MCP server: %v", err)
