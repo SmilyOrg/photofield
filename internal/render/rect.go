@@ -17,11 +17,11 @@ type Rect struct {
 }
 
 func NewRectFromCanvasRect(r canvas.Rect) Rect {
-	return Rect{X: r.X0, Y: r.Y0, W: r.W(), H: r.H()}
+	return Rect{X: r.X, Y: r.Y, W: r.W, H: r.H}
 }
 
 func (rect Rect) ToCanvasRect() canvas.Rect {
-	return canvas.Rect{rect.X, rect.Y, rect.X + rect.W, rect.Y + rect.H}
+	return canvas.Rect{X: rect.X, Y: rect.Y, W: rect.W, H: rect.H}
 }
 
 func FromImageRect(r goimage.Rectangle) Rect {
@@ -255,13 +255,13 @@ func (rect Rect) IsVisible(view Rect) bool {
 }
 
 func (rect Rect) GetPixelArea(c *canvas.Context, size image.Size) float64 {
-	pixel := canvas.Rect{0, 0, 1, 1}
+	pixel := canvas.Rect{X: 0, Y: 0, W: 1, H: 1}
 	canvasToTile := c.View().Mul(rect.GetMatrixFitWidth(float64(size.X)))
 	tileRect := pixel.Transform(canvasToTile)
 	// fmt.Printf("rect w %4.0f h %4.0f   size w %4.0f h %4.0f   tileRect w %4f h %4f\n", rect.W, rect.H, size.Width, size.Height, tileRect.W, tileRect.H)
 	// tx, ty, theta, sx, sy, phi := canvasToTile.Decompose()
 	// log.Printf("tx %f ty %f theta %f sx %f sy %f phi %f rectw %f tw %f th %f\n", tx, ty, theta, sx, sy, phi, rect.W, tileRect.W, tileRect.H)
-	area := tileRect.W() * tileRect.H()
+	area := tileRect.W * tileRect.H
 	return area
 }
 
@@ -286,14 +286,14 @@ func (rect Rect) GetPixelZoomDist(c *canvas.Context, size image.Size) float64 {
 
 func (rect Rect) RenderedSize(c *canvas.Context, size image.Size) image.Size {
 	r := canvas.Rect{
-		0,
-		0,
-		rect.W,
-		rect.W * float64(size.Y) / float64(size.X),
+		X: 0,
+		Y: 0,
+		W: rect.W,
+		H: rect.W * float64(size.Y) / float64(size.X),
 	}
 	t := r.Transform(c.View())
 	return image.Size{
-		X: int(math.Round(t.W())),
-		Y: int(math.Round(t.H())),
+		X: int(math.Round(t.W)),
+		Y: int(math.Round(t.H)),
 	}
 }

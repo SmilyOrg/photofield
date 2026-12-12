@@ -128,7 +128,7 @@ func LayoutTimeline(infos <-chan image.SourcedInfo, layout Layout, scene *render
 				if event.StartTime.Year() != timeNow.Year() {
 					timef = timeFormatWithYear
 				}
-				rect = LayoutTimelineEvent(layout, rect, &event, timef, headerFont, scene, source)
+				rect = LayoutTimelineEvent(layout, rect, &event, timef, &headerFont, scene, source)
 			}
 			eventCount++
 			event = TimelineEvent{
@@ -174,7 +174,7 @@ func LayoutTimeline(infos <-chan image.SourcedInfo, layout Layout, scene *render
 		if event.StartTime.Year() != timeNow.Year() {
 			timef = timeFormatWithYear
 		}
-		rect = LayoutTimelineEvent(layout, rect, &event, timef, headerFont, scene, source)
+		rect = LayoutTimelineEvent(layout, rect, &event, timef, &headerFont, scene, source)
 		event.Location = ""
 		eventCount++
 	}

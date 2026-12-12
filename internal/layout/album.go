@@ -57,7 +57,7 @@ func LayoutAlbumEvent(layout Layout, rect render.Rect, event *AlbumEvent, scene 
 				W: rect.W,
 				H: 40,
 			},
-			font,
+			&font,
 			time,
 		)
 		text.VAlign = canvas.Bottom

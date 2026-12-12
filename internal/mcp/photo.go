@@ -17,7 +17,7 @@ import (
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/tdewolff/canvas"
-	"github.com/tdewolff/canvas/renderers/rasterizer"
+	"github.com/tdewolff/canvas/rasterizer"
 
 	"photofield/internal/codec"
 	jpegcodec "photofield/internal/codec/jpeg"
@@ -79,7 +79,7 @@ func getPool(config *render.Render) *sync.Pool {
 func getPoolImage(config *render.Render) (draw.Image, *canvas.Context) {
 	pool := getPool(config)
 	img := pool.Get().(draw.Image)
-	r := rasterizer.FromImage(img, canvas.DPMM(1.0), nil)
+	r := rasterizer.New(img, 1.0)
 	c := canvas.NewContext(r)
 	c.SetView(canvas.Identity)
 	return img, c

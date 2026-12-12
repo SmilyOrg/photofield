@@ -178,15 +178,15 @@ func (bitmap *Bitmap) DrawOverdraw(c *canvas.Context, size goimage.Point) {
 	max := 0.8 * float64(0xFF)
 	if alpha < 0 {
 		alpha = math.Min(max, math.Max(0, -alpha))
-		style.Fill.Color = getRGBA(color.NRGBA{0xFF, 0x00, 0x00, uint8(alpha)})
+		style.FillColor = getRGBA(color.NRGBA{0xFF, 0x00, 0x00, uint8(alpha)})
 	} else {
 		alpha = math.Min(max, math.Max(0, alpha))
-		style.Fill.Color = getRGBA(color.NRGBA{0x00, 0x00, 0xFF, uint8(alpha)})
+		style.FillColor = getRGBA(color.NRGBA{0x00, 0x00, 0xFF, uint8(alpha)})
 	}
 
 	bitmap.Sprite.DrawWithStyle(c, style)
 
-	// style.Fill.Color = canvas.Yellowgreen
+	// style.FillColor = canvas.Yellowgreen
 	// c.RenderPath(
 	// 	canvas.Rectangle(bitmap.Sprite.Rect.W*0.5*barWidth, bitmap.Sprite.Rect.H*barHeight),
 	// 	style,
@@ -207,10 +207,10 @@ func (bitmap *Bitmap) DrawVideoIcon(c *canvas.Context) {
 	marginTop := iconSize * 1.5
 	marginRight := iconSize * 1.5
 
-	style.Fill.Color = getRGBA(color.White)
-	style.Stroke.Color = getRGBA(color.RGBA{R: 0, G: 0, B: 0, A: 0xCC})
+	style.FillColor = getRGBA(color.White)
+	style.StrokeColor = getRGBA(color.RGBA{R: 0, G: 0, B: 0, A: 0xCC})
 
-	canvasIconSize := canvas.Rect{0, 0, iconSize, 0}.Transform(c.View()).W()
+	canvasIconSize := canvas.Rect{W: iconSize}.Transform(c.View()).W
 
 	style.StrokeWidth = canvasIconSize * 0.2
 	style.StrokeJoiner = canvas.RoundJoiner{}

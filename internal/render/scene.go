@@ -11,7 +11,6 @@ import (
 
 	"github.com/peterstace/simplefeatures/rtree"
 	"github.com/tdewolff/canvas"
-	"github.com/tdewolff/canvas/renderers/rasterizer"
 	"golang.org/x/image/draw"
 
 	"photofield/internal/codec"
@@ -266,21 +265,10 @@ func (scene *Scene) Draw(ctx context.Context, config *Render, c *canvas.Context,
 
 	visiblePhotos := scene.GetVisiblePhotoRefs(ctx, tileCanvasRect, 0)
 
-	// Each goroutine gets its own rasterizer-backed context: the rasterizer
-	// keeps mutable scanline state that is not safe for concurrent use, and
-	// all goroutines draw into the same config.CanvasImage.
-	contexts := make([]*canvas.Context, concurrent)
-	for i := range contexts {
-		gc := canvas.NewContext(rasterizer.FromImage(config.CanvasImage, canvas.DPMM(1.0), nil))
-		gc.Style = c.Style
-		gc.SetView(c.View())
-		contexts[i] = gc
-	}
-
 	wg := &sync.WaitGroup{}
 	wg.Add(concurrent)
 	for i := 0; i < concurrent; i++ {
-		go drawPhotoRefs(ctx, i, visiblePhotos, config, scene, contexts[i], scales, wg, source)
+		go drawPhotoRefs(ctx, i, visiblePhotos, config, scene, c, scales, wg, source)
 	}
 	wg.Wait()
 

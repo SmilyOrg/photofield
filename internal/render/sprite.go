@@ -107,10 +107,10 @@ func (sprite *Sprite) DrawText(config *Render, c *canvas.Context, scales Scales,
 }
 
 func (sprite *Sprite) IsVisible(c *canvas.Context, scales Scales) bool {
-	rect := canvas.Rect{0, 0, sprite.Rect.W, sprite.Rect.H}
+	rect := canvas.Rect{X: 0, Y: 0, W: sprite.Rect.W, H: sprite.Rect.H}
 	canvasToUnit := canvas.Identity.
 		Scale(scales.Tile, scales.Tile).
 		Mul(c.View().Mul(sprite.Rect.GetMatrix()))
 	unitRect := rect.Transform(canvasToUnit)
-	return unitRect.X0 <= 1 && unitRect.Y0 <= 1 && unitRect.X1 >= 0 && unitRect.Y1 >= 0
+	return unitRect.X <= 1 && unitRect.Y <= 1 && unitRect.X+unitRect.W >= 0 && unitRect.Y+unitRect.H >= 0
 }

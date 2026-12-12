@@ -56,7 +56,7 @@ func (photo *Photo) Draw(ctx context.Context, config *Render, scene *Scene, c *c
 
 	if config.TransparencyMask {
 		style := c.Style
-		style.Fill.Color = color.RGBA{0xFF, 0xFF, 0xFF, 0xFF}
+		style.FillColor = color.RGBA{0xFF, 0xFF, 0xFF, 0xFF}
 		photo.Sprite.DrawWithStyle(c, style)
 		return
 	}
@@ -67,7 +67,7 @@ func (photo *Photo) Draw(ctx context.Context, config *Render, scene *Scene, c *c
 		scale := 1.
 		if selected {
 			style := c.Style
-			style.Fill.Color = color.RGBA{0xe4, 0xf2, 0xff, 0xff}
+			style.FillColor = color.RGBA{0xe4, 0xf2, 0xff, 0xff}
 			photo.Sprite.DrawWithStyle(c, style)
 			scale = 0.8
 		}
@@ -75,7 +75,7 @@ func (photo *Photo) Draw(ctx context.Context, config *Render, scene *Scene, c *c
 		// TODO: this can be a bottleneck for lots of images
 		// if it ends up hitting the database for each individual image
 		info := source.GetInfo(photo.Id)
-		style.Fill.Color = info.GetColor()
+		style.FillColor = info.GetColor()
 
 		photo.Sprite.DrawInsetWithStyle(c, style, (1-scale)*photo.Sprite.Rect.W)
 		return
@@ -88,7 +88,7 @@ func (photo *Photo) Draw(ctx context.Context, config *Render, scene *Scene, c *c
 	if info.Orientation == image.DummyOrientation {
 		// Render as a random fill color based on the photo ID hash
 		style := c.Style
-		style.Fill.Color = color.RGBA{
+		style.FillColor = color.RGBA{
 			R: uint8(20 + photo.Id%220),
 			G: uint8(20 + (photo.Id/220)%220),
 			B: uint8(20 + (photo.Id/220/220)%220),
@@ -192,7 +192,7 @@ func (photo *Photo) Draw(ctx context.Context, config *Render, scene *Scene, c *c
 		scale := 1.
 		if selected {
 			style := c.Style
-			style.Fill.Color = color.RGBA{0xe4, 0xf2, 0xff, 0xff}
+			style.FillColor = color.RGBA{0xe4, 0xf2, 0xff, 0xff}
 			bitmap.Sprite.DrawWithStyle(c, style)
 			scale = 0.8
 		}
@@ -223,7 +223,7 @@ func (photo *Photo) Draw(ctx context.Context, config *Render, scene *Scene, c *c
 			estsize := s.Size(io.Size(size))
 			text := fmt.Sprintf("%dx%d %dx%d %dx%d %d %4.0f\n%s est %dx%d fit to %dx%d\n%s", size.X, size.Y, rsize.X, rsize.Y, int(crop.W), int(crop.H), i, s.Cost, s.Name(), estsize.X, estsize.Y, rsize.X, rsize.Y, srcstext)
 			font := scene.Fonts.Debug
-			font.Fill.Color = canvas.Yellow
+			font.Color = canvas.Yellow
 			s := bitmap.Sprite
 			s.DrawText(config, c, scales, &font, text)
 		}
@@ -237,7 +237,7 @@ func (photo *Photo) Draw(ctx context.Context, config *Render, scene *Scene, c *c
 		}
 
 		style := c.Style
-		style.Fill.Color = canvas.Red
+		style.FillColor = canvas.Red
 		photo.Sprite.DrawWithStyle(c, style)
 	}
 

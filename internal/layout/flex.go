@@ -118,7 +118,7 @@ func LayoutFlex(infos <-chan image.SourcedInfo, layout Layout, scene *render.Sce
 		ShortestParent: -2,
 	}
 
-	q := &deque.Deque[dag.Index]{}
+	q := deque.New[dag.Index](len(photos) / 4)
 	q.PushBack(-1)
 	indexToNode := make(map[dag.Index]dag.Node, len(photos))
 	indexToNode[-1] = root
@@ -214,7 +214,7 @@ func LayoutFlex(infos <-chan image.SourcedInfo, layout Layout, scene *render.Sce
 							H: imageHeight - 2*padding,
 						},
 					},
-					Font:   font,
+					Font:   &font,
 					Text:   aux.Text,
 					HAlign: canvas.Left,
 					VAlign: canvas.Bottom,

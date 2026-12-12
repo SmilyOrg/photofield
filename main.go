@@ -47,7 +47,7 @@ import (
 	"github.com/lpar/gzipped"
 
 	"github.com/tdewolff/canvas"
-	"github.com/tdewolff/canvas/renderers/rasterizer"
+	"github.com/tdewolff/canvas/rasterizer"
 
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/prometheus/client_golang/prometheus/promauto"
@@ -250,7 +250,7 @@ func getImagePool(config *render.Render) *sync.Pool {
 func getPoolImage(config *render.Render) (draw.Image, *canvas.Context) {
 	pool := getImagePool(config)
 	img := pool.Get().(draw.Image)
-	renderer := rasterizer.FromImage(img, canvas.DPMM(1.0), nil)
+	renderer := rasterizer.New(img, 1.0)
 	return img, canvas.NewContext(renderer)
 }
 
@@ -1625,7 +1625,7 @@ func (*Api) GetFilesIdPreviewsFilename(w http.ResponseWriter, r *http.Request, i
 		img = goimage.NewRGBA(
 			goimage.Rect(0, 0, rn.ImageWidth, rn.ImageHeight),
 		)
-		renderer := rasterizer.FromImage(img, canvas.DPMM(1.0), nil)
+		renderer := rasterizer.New(img, 1.0)
 		c = canvas.NewContext(renderer)
 	}
 
@@ -1643,7 +1643,7 @@ func (*Api) GetFilesIdPreviewsFilename(w http.ResponseWriter, r *http.Request, i
 	if borderWidth > 0 {
 		// Draw rounded rectangle border using canvas library
 		style := c.Style
-		style.Fill.Color = borderColor
+		style.FillColor = borderColor
 
 		borderPath := canvas.Rectangle(float64(targetW), float64(targetH))
 
@@ -2377,16 +2377,16 @@ func main() {
 
 	fontFamily := canvas.NewFontFamily("Main")
 	// fontFamily.Use(canvas.CommonLigatures)
-	err = fontFamily.LoadFont(robotoRegular, 0, canvas.FontRegular)
+	err = fontFamily.LoadFont(robotoRegular, canvas.FontRegular)
 	if err != nil {
 		panic(err)
 	}
 
 	defaultSceneConfig.Scene.Fonts = render.Fonts{
 		Main:   *fontFamily,
-		Header: *fontFamily.Face(70, canvas.Black, canvas.FontRegular, canvas.FontNormal),
-		Hour:   *fontFamily.Face(24, canvas.Lightgray, canvas.FontRegular, canvas.FontNormal),
-		Debug:  *fontFamily.Face(34, canvas.Black, canvas.FontRegular, canvas.FontNormal),
+		Header: fontFamily.Face(70, canvas.Black, canvas.FontRegular, canvas.FontNormal),
+		Hour:   fontFamily.Face(24, canvas.Lightgray, canvas.FontRegular, canvas.FontNormal),
+		Debug:  fontFamily.Face(34, canvas.Black, canvas.FontRegular, canvas.FontNormal),
 	}
 	sceneSource.DefaultScene = defaultSceneConfig.Scene
 

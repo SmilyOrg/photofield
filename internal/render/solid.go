@@ -20,7 +20,7 @@ func NewSolidFromRect(rect Rect, color color.Color) Solid {
 
 func (solid *Solid) Draw(c *canvas.Context, scales Scales) {
 	if solid.Sprite.IsVisible(c, scales) {
-		prevFill := c.Style.Fill.Color
+		prevFill := c.FillColor
 		c.SetFillColor(solid.Color)
 		solid.Sprite.Draw(c)
 		c.SetFillColor(prevFill)
