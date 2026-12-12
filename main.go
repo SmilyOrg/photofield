@@ -153,6 +153,18 @@ type TileWriter func(w io.Writer) error
 
 const MAX_PRIORITY = math.MaxInt8
 
+// Maximum tile size in pixels accepted from unauthenticated clients.
+// Each tile is allocated at 4 bytes per pixel (4 * TileSize^2), so an
+// unbounded tile_size allows remote memory exhaustion
+// (GHSA-h64m-4g94-cvjr).
+const MaxTileSize = 1024
+
+// validateTileSize reports whether a client-supplied tile size is
+// within the accepted range [1, MaxTileSize].
+func validateTileSize(tileSize int) bool {
+	return tileSize >= 1 && tileSize <= MaxTileSize
+}
+
 type ApiRequest struct {
 	Request  *http.Request
 	Response http.ResponseWriter
@@ -896,6 +908,11 @@ func decodeColor(s string) (color.Color, error) {
 func GetScenesSceneIdTilesImpl(w http.ResponseWriter, r *http.Request, sceneId openapi.SceneId, params openapi.GetScenesSceneIdTilesParams) {
 	ctx, task := trace.NewTask(r.Context(), "GetScenesSceneIdTilesImpl")
 	defer task.End()
+
+	if !validateTileSize(params.TileSize) {
+		problem(w, r, http.StatusBadRequest, fmt.Sprintf("Invalid tile_size: must be an integer between 1 and %d", MaxTileSize))
+		return
+	}
 
 	scene := sceneSource.GetSceneById(string(sceneId), imageSource)
 	if scene == nil {

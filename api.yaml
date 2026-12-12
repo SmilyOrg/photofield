@@ -233,6 +233,7 @@ paths:
           schema:
             type: integer
             minimum: 1
+            maximum: 1024
             example: 256
             
         - name: color
