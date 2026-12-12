@@ -33,6 +33,7 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"path/filepath"
 
 	_ "net/http/pprof"
 
@@ -1031,6 +1032,7 @@ func GetScenesSceneIdTilesImpl(w http.ResponseWriter, r *http.Request, sceneId o
 	}
 
 	w.Header().Add("Content-Type", encoder.ContentType)
+	w.Header().Add("X-Content-Type-Options", "nosniff")
 	w.Header().Add("Vary", "Accept")
 
 	quality := mr.QualityParam()
@@ -1523,6 +1525,61 @@ func (*Api) GetTagsIdFilesTags(w http.ResponseWriter, r *http.Request, id openap
 	})
 }
 
+// mediaOnly reports whether ctype is a media type safe to declare for
+// user-stored files: images, video, audio, and Ogg containers. Text and
+// markup types are excluded — notably text/html, and text/xml, which is
+// how SVG sniffs — so stored content cannot execute scripts in the page.
+func mediaOnly(ctype string) bool {
+	switch {
+	case strings.HasPrefix(ctype, "image/"),
+		strings.HasPrefix(ctype, "video/"),
+		strings.HasPrefix(ctype, "audio/"),
+		ctype == "application/ogg":
+		return true
+	}
+	return false
+}
+
+// serveSafeContent writes rs to w with a sniffed Content-Type restricted
+// by mediaOnly; anything else is downgraded to application/octet-stream so
+// the declared type can never come from attacker-controlled bytes or the
+// URL filename. X-Content-Type-Options: nosniff is always set. rs is
+// rewound to the start before serving.
+func serveSafeContent(w http.ResponseWriter, r *http.Request, rs io.ReadSeeker, name string, modtime time.Time) {
+	w.Header().Set("X-Content-Type-Options", "nosniff")
+
+	head := make([]byte, 512)
+	n, _ := io.ReadFull(rs, head) // short reads are fine: less data to sniff
+	ctype := http.DetectContentType(head[:n])
+	if !mediaOnly(ctype) {
+		ctype = "application/octet-stream"
+	}
+	w.Header().Set("Content-Type", ctype)
+
+	if _, err := rs.Seek(0, io.SeekStart); err != nil {
+		problem(w, r, http.StatusInternalServerError, err.Error())
+		return
+	}
+	http.ServeContent(w, r, name, modtime, rs)
+}
+
+// serveStoredFile serves a file from disk with a sniffed, media-only
+// Content-Type and nosniff, instead of deriving the type from the path.
+func serveStoredFile(w http.ResponseWriter, r *http.Request, path string) {
+	f, err := os.Open(path)
+	if err != nil {
+		problem(w, r, http.StatusInternalServerError, err.Error())
+		return
+	}
+	defer f.Close()
+
+	var modtime time.Time
+	if fi, err := f.Stat(); err == nil {
+		modtime = fi.ModTime()
+	}
+	serveSafeContent(w, r, f, filepath.Base(path), modtime)
+}
+
 func (*Api) GetFilesId(w http.ResponseWriter, r *http.Request, id openapi.FileIdPathParam) {
 
 	path, err := imageSource.GetImagePath(image.ImageId(id))
@@ -1531,7 +1588,7 @@ func (*Api) GetFilesId(w http.ResponseWriter, r *http.Request, id openapi.FileId
 		return
 	}
 
-	http.ServeFile(w, r, path)
+	serveStoredFile(w, r, path)
 }
 
 func (*Api) GetFilesIdOriginalFilename(w http.ResponseWriter, r *http.Request, id openapi.FileIdPathParam, filename openapi.FilenamePathParam) {
@@ -1542,7 +1599,7 @@ func (*Api) GetFilesIdOriginalFilename(w http.ResponseWriter, r *http.Request, i
 		return
 	}
 
-	http.ServeFile(w, r, path)
+	serveStoredFile(w, r, path)
 }
 
 func (*Api) GetFilesIdVariantsSizeFilename(w http.ResponseWriter, r *http.Request, id openapi.FileIdPathParam, size openapi.SizePathParam, filename openapi.FilenamePathParam) {
@@ -1551,7 +1608,8 @@ func (*Api) GetFilesIdVariantsSizeFilename(w http.ResponseWriter, r *http.Reques
 			problem(w, r, http.StatusBadRequest, err.Error())
 			return
 		}
-		http.ServeContent(w, r, string(filename), time.Time{}, rs)
+		// Derive the content type from the data, not the client-supplied filename
+		serveSafeContent(w, r, rs, "", time.Time{})
 	})
 }
 
@@ -1697,6 +1755,7 @@ func (*Api) GetFilesIdPreviewsFilename(w http.ResponseWriter, r *http.Request, i
 	photo.Draw(ctx, &rn, nil, c, render.Scales{Tile: 1.0}, imageSource, false, crop)
 
 	w.Header().Add("Content-Type", encoder.ContentType)
+	w.Header().Add("X-Content-Type-Options", "nosniff")
 	w.Header().Add("Vary", "Accept")
 	w.Header().Add("Cache-Control", "max-age=86400") // 1 day
 
