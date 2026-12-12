@@ -32,9 +32,9 @@ func (text *Text) Draw(config *Render, c *canvas.Context, scales Scales) {
 		}
 
 		face := *text.Font
-		face.Color = config.Color.(color.RGBA)
+		face.Fill.Color = config.Color.(color.RGBA)
 
-		textLine := canvas.NewTextBox(face, text.Text, text.Sprite.Rect.W, text.Sprite.Rect.H, text.HAlign, text.VAlign, 0, 0)
+		textLine := canvas.NewTextBox(&face, text.Text, text.Sprite.Rect.W, text.Sprite.Rect.H, text.HAlign, text.VAlign, nil)
 		rect := text.Sprite.Rect
 		rect.Y -= rect.H
 		c.RenderText(textLine, c.View().Mul(rect.GetMatrix()))

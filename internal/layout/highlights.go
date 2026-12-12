@@ -152,7 +152,7 @@ func LayoutHighlights(infos <-chan image.InfoEmb, layout Layout, scene *render.S
 		ShortestParent: -2,
 	}
 
-	q := deque.New[dag.Index](len(photos) / 4)
+	q := &deque.Deque[dag.Index]{}
 	q.PushBack(-1)
 	indexToNode := make(map[dag.Index]dag.Node, len(photos))
 	indexToNode[-1] = root
@@ -262,7 +262,7 @@ func LayoutHighlights(infos <-chan image.InfoEmb, layout Layout, scene *render.S
 							H: imageHeight - 2*padding,
 						},
 					},
-					Font:   &font,
+					Font:   font,
 					Text:   aux.Text,
 					HAlign: canvas.Left,
 					VAlign: canvas.Bottom,
