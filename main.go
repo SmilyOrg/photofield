@@ -2071,6 +2071,10 @@ func applyConfig(appConfig *AppConfig) {
 
 	oldSource := imageSource
 	imageSource = image.NewSource(appConfig.Media, migrations, globalGeo)
+	if sceneSource != nil {
+		// Existing scenes still point at the old source
+		sceneSource.Clear()
+	}
 	if oldSource != nil {
 		oldSource.Close()
 	}

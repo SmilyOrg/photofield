@@ -279,6 +279,13 @@ func (source *SceneSource) deleteScene(id string) {
 	source.sceneCache.Del(id)
 }
 
+// Clear removes all scenes. Scenes keep a reference to the image source they
+// were loaded from, so they must be dropped when that source is closed.
+func (source *SceneSource) Clear() {
+	source.scenes.Clear()
+	source.sceneCache.Clear()
+}
+
 func (source *SceneSource) pruneScenes() {
 	for {
 		totalSize, oldestScene := source.getOldestScene()

@@ -1,0 +1,3 @@
+kind: Fixed
+body: Requests for scenes created before a configuration reload no longer panic. Scenes are now dropped on reload and recreated on demand.
+time: 2026-12-23T15:00:00Z
