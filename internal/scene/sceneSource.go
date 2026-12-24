@@ -27,6 +27,9 @@ type SceneSource struct {
 	maxSize    int64
 	sceneCache *ristretto.Cache[string, *render.Scene]
 	scenes     sync.Map
+
+	// clearLock keeps lookups from caching a scene again after it was cleared.
+	clearLock sync.RWMutex
 }
 
 type loadingScene struct {
@@ -282,6 +285,9 @@ func (source *SceneSource) deleteScene(id string) {
 // Clear removes all scenes. Scenes keep a reference to the image source they
 // were loaded from, so they must be dropped when that source is closed.
 func (source *SceneSource) Clear() {
+	source.clearLock.Lock()
+	defer source.clearLock.Unlock()
+
 	source.scenes.Clear()
 	source.sceneCache.Clear()
 }
@@ -299,6 +305,9 @@ func (source *SceneSource) pruneScenes() {
 }
 
 func (source *SceneSource) GetSceneById(id string, imageSource *image.Source) *render.Scene {
+	source.clearLock.RLock()
+	defer source.clearLock.RUnlock()
+
 	if scene, ok := source.sceneCache.Get(id); ok {
 		scene.UpdateStaleness()
 		return scene
