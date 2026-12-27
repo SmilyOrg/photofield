@@ -2017,12 +2017,13 @@ func (source *Database) listWithPrefixIds(prefixIds []int64, options ListOptions
 
 		similarityOrder := isSimilarityOrder(options.OrderBy)
 		// Go scores every row for any query carrying an image or face
-		// embedding (text, img:, face:), not just similarity orders. For
+		// embedding (text, img:, face:) or a dedup: qualifier, not just
+		// similarity orders. For
 		// those the SQL LIMIT must not pre-clip the row stream: the similarity
 		// threshold and dedup filters run in Go and would otherwise only see
 		// the first Limit rows in SQL order, silently discarding matches beyond
 		// the window. The limit is applied in Go after filtering instead.
-		goScores := similarityOrder || options.ImageEmbedding != nil || options.FaceEmbedding != nil
+		goScores := similarityOrder || options.ImageEmbedding != nil || options.FaceEmbedding != nil || options.Expression.Deduplicate.Present
 
 		joinEmbeddings := false
 		var emb []float32

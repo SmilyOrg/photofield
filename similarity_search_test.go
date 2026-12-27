@@ -145,3 +145,31 @@ func TestListSimilarityOrderLimitTopMatches(t *testing.T) {
 		t.Fatalf("-similarity limit 3 = %v, want %v", got, want)
 	}
 }
+
+func TestListDedupLimitSpansFullSet(t *testing.T) {
+	db, _ := writePhotoEmbs(t, []float32{0.5, 0.8, 0.9, 0.1, 0.1})
+
+	parsed, err := search.Parse("dedup:0.9")
+	if err != nil {
+		t.Fatalf("parse: %v", err)
+	}
+	expr, err := parsed.Expression()
+	if err != nil {
+		t.Fatalf("expression: %v", err)
+	}
+
+	var got []string
+	results, _ := db.List([]string{"/photos"}, image.ListOptions{
+		Expression: expr,
+		OrderBy:    image.DateDesc,
+		Limit:      2,
+	})
+	for result := range results {
+		got = append(got, pathOf(t, db, result.Id))
+	}
+
+	want := []string{"/photos/05-new.jpg", "/photos/03.jpg"}
+	if !slices.Equal(got, want) {
+		t.Fatalf("dedup:0.9 -date limit 2 = %v, want %v", got, want)
+	}
+}
